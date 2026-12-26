@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.gradle/
+build/
+local.properties
+captures/
+*.iml
+android/.gradle/
+android/app/build/
+android/build/
