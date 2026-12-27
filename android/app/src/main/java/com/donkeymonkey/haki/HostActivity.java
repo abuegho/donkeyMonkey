@@ -393,7 +393,24 @@ public final class HostActivity extends Activity implements UpdateService.Listen
                         }
                     });
                 }
+                if (picked >= 0 && chosen && !correct) {
+                    button.setText("غلط · " + text);
+                    button.setBackgroundColor(Ui.CLAY);
+                    button.setTextColor(0xFFFFFAF3);
+                } else if (picked >= 0 && correct) {
+                    button.setBackgroundColor(Ui.OLIVE);
+                    button.setTextColor(0xFFFFFAF3);
+                }
                 root.addView(button);
+                root.addView(Ui.gap(this, 8));
+            }
+            if (picked >= 0 && !item.id.equals(options.get(picked))) {
+                String right = "recall".equals(phase) ? item.en : item.ar;
+                TextView flag = Ui.label(this, "مو هيك. الصح: " + right, 22, 0xFFFFFAF3, true);
+                flag.setBackgroundColor(Ui.CLAY);
+                int pad = Ui.dp(this, 12);
+                flag.setPadding(pad, pad, pad, pad);
+                root.addView(flag);
                 root.addView(Ui.gap(this, 8));
             }
             if (picked >= 0) {
@@ -570,8 +587,14 @@ public final class HostActivity extends Activity implements UpdateService.Listen
                     render();
                 }
             });
+            boolean missedChoice = picked >= 0 && picked == choice && !right;
+            if (missedChoice) {
+                button.setText("غلط · " + text);
+                button.setBackgroundColor(Ui.CLAY);
+                button.setTextColor(0xFFFFFAF3);
+            }
             if (!"recall".equals(practiceMode)) {
-                TextView wrapped = Ui.button(this, text, right, new View.OnClickListener() {
+                TextView wrapped = Ui.button(this, missedChoice ? "غلط · " + text : text, right, new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         if (picked >= 0) return;
                         picked = choice;
@@ -579,13 +602,25 @@ public final class HostActivity extends Activity implements UpdateService.Listen
                         render();
                     }
                 });
+                if (missedChoice) {
+                    wrapped.setBackgroundColor(Ui.CLAY);
+                    wrapped.setTextColor(0xFFFFFAF3);
+                }
                 root.addView(wrapped);
             } else root.addView(button);
             root.addView(Ui.gap(this, 8));
         }
         if (picked >= 0) {
-            root.addView(Ui.english(this, item.en, 22, true));
-            root.addView(Ui.label(this, item.ar, 20, Ui.MUTED, false));
+            boolean ok = item.id.equals(options.get(picked));
+            TextView flag = ok
+                ? Ui.label(this, "صح. " + item.en + " — " + item.ar, 22, Ui.OLIVE, true)
+                : Ui.label(this, "مو هيك. الصح: " + item.ar, 22, 0xFFFFFAF3, true);
+            if (!ok) {
+                flag.setBackgroundColor(Ui.CLAY);
+                int pad = Ui.dp(this, 12);
+                flag.setPadding(pad, pad, pad, pad);
+            }
+            root.addView(flag);
             root.addView(Ui.button(this, index + 1 >= queue.size() ? "خلّص" : "اللي بعد", true, new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     picked = -1;
