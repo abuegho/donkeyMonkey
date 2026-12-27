@@ -9,8 +9,8 @@ android {
         applicationId "com.donkeymonkey.haki"
         minSdk 21
         targetSdk 24
-        versionCode 8
-        versionName "1.1.6"
+        versionCode 9
+        versionName "1.1.7"
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
