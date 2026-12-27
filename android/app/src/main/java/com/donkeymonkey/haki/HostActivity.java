@@ -216,6 +216,12 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         }));
     }
 
+    private TextView link(final String label, final String dest) {
+        return Ui.button(this, label, false, new View.OnClickListener() {
+            @Override public void onClick(View v) { go(dest, ""); }
+        });
+    }
+
     private void welcome(LinearLayout root) {
         root.addView(Ui.label(this, "حكي بيعلّمك الإنجليزي شوي شوي.", 32, Ui.INK, true));
         root.addView(Ui.gap(this, 8));
