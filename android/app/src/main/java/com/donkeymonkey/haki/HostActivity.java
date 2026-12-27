@@ -1,6 +1,7 @@
 package com.donkeymonkey.haki;
 
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -706,32 +707,30 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         root.addView(rateButton("عادي", 1f));
         root.addView(Ui.gap(this, 12));
         root.addView(Ui.label(this, HakiApp.prefs.note(), 18, Ui.MUTED, false));
-        root.addView(Ui.label(this, "نسخة الحصة " + HakiApp.pack.version + ". ما في خدمات غوغل بهاد التطبيق.", 16, Ui.MUTED, false));
+        root.addView(Ui.label(this, "نسخة التطبيق " + BuildConfig.VERSION_NAME + " · حصة " + HakiApp.pack.version, 16, Ui.MUTED, false));
         root.addView(Ui.gap(this, 8));
-        root.addView(Ui.button(this, "تحقّق من التحديث", true, new View.OnClickListener() {
+        root.addView(Ui.button(this, "تحقّق من تحديث الدروس", true, new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Intent intent = new Intent(HostActivity.this, UpdateService.class);
                 intent.putExtra("force", true);
                 startService(intent);
             }
         }));
+        root.addView(Ui.gap(this, 8));
+        root.addView(Ui.button(this, "تحديث التطبيق من المستودع", false, new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Intent intent = new Intent(HostActivity.this, UpdateService.class);
+                intent.putExtra("app", true);
+                startService(intent);
+            }
+        }));
         String apk = getSharedPreferences("haki", MODE_PRIVATE).getString("apk", "");
+        final String apkVersion = getSharedPreferences("haki", MODE_PRIVATE).getString("apkVersion", "");
         if (apk.length() > 0 && new File(apk).exists()) {
             final String path = apk;
             root.addView(Ui.gap(this, 8));
-            root.addView(Ui.button(this, "ثبّت تحديث التطبيق", false, new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    Intent intent = new Intent(Intent.ACTION_VIEW);
-                    File file = new File(path);
-                    if (android.os.Build.VERSION.SDK_INT >= 24) {
-                        intent.setDataAndType(ApkProvider.uriFor(file), "application/vnd.android.package-archive");
-                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    } else {
-                        intent.setDataAndType(Uri.fromFile(file), "application/vnd.android.package-archive");
-                    }
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(intent);
-                }
+            root.addView(Ui.button(this, apkVersion.length() > 0 ? "ثبّت إصدار " + apkVersion : "ثبّت تحديث التطبيق", true, new View.OnClickListener() {
+                @Override public void onClick(View v) { installUpdate(path); }
             }));
         }
         root.addView(Ui.gap(this, 12));
@@ -742,6 +741,28 @@ public final class HostActivity extends Activity implements UpdateService.Listen
                 render();
             }
         }));
+    }
+
+    private void installUpdate(String path) {
+        if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            HakiApp.prefs.note("اسمح لحكي يثبّت التحديث، وبعدين ارجع واضغط الزر.");
+            Intent settings = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
+            settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(settings);
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_VIEW);
+        File file = new File(path);
+        if (android.os.Build.VERSION.SDK_INT >= 24) {
+            Uri uri = ApkProvider.uriFor(file);
+            intent.setDataAndType(uri, "application/vnd.android.package-archive");
+            intent.setClipData(ClipData.newRawUri("", uri));
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } else {
+            intent.setDataAndType(Uri.fromFile(file), "application/vnd.android.package-archive");
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(intent);
     }
 
     private TextView rateButton(String label, final float rate) {
