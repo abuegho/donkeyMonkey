@@ -8,17 +8,18 @@ import os
 
 from lessons_beginner import LESSONS as BEGINNER
 from lessons_intermediate import LESSONS as INTERMEDIATE
+from lessons_life import LESSONS as LIFE
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 WORKSPACE = os.path.dirname(ROOT)
 
 PACK = {
     "id": "en-us-levantine",
-    "version": 1,
+    "version": 2,
     "dialect": "en-US",
     "titleAr": "حكي",
     "titleEn": "Haki",
-    "lessons": BEGINNER + INTERMEDIATE,
+    "lessons": BEGINNER + LIFE + INTERMEDIATE,
 }
 
 def main():
@@ -43,8 +44,8 @@ def main():
         "url": "https://raw.githubusercontent.com/abuegho/donkeyMonkey/main/packs/en-us-levantine.json",
         "notesAr": "حصة إنجليزي أميركي. التطبيق بيفحص هاد الملف الصغير أولاً، وبينزّل الحصة بس إذا تغيّر رقم النسخة.",
         "app": {
-            "versionCode": 1,
-            "versionName": "1.0.0",
+            "versionCode": 2,
+            "versionName": "1.1.0",
             "apkUrl": "https://github.com/abuegho/donkeyMonkey/releases/download/v1.0.0/haki-english.apk",
             "sha256": "",
         },
