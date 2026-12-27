@@ -37,14 +37,8 @@ public final class HostActivity extends Activity implements UpdateService.Listen
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        Pack.Lesson opening = HakiApp.pack.nextUnseen(HakiApp.db);
-        if (opening == null && !HakiApp.pack.lessons.isEmpty()) opening = HakiApp.pack.lessons.get(0);
-        if (opening != null) {
-            screen = "study";
-            arg = opening.id;
-        }
+        screen = "home";
         stack.add(screen + "\n" + arg);
-        if ("study".equals(screen)) resetStudy();
         render();
         Intent update = new Intent(this, UpdateService.class);
         startService(update);
@@ -145,25 +139,25 @@ public final class HostActivity extends Activity implements UpdateService.Listen
     private void home(LinearLayout root) {
         root.addView(Ui.label(this, "حكي", 40, Ui.OLIVE, true));
         root.addView(Ui.label(this, "إنجليزي، خطوة خطوة", 22, Ui.MUTED, false));
+        root.addView(Ui.label(this, HakiApp.pack.lessons.size() + " درس على الجهاز", 20, Ui.INK, false));
         root.addView(Ui.gap(this, 12));
-        int due = HakiApp.db.dueCount(HakiApp.pack);
-        root.addView(Ui.label(this, "مراجعة اليوم: " + due, 28, Ui.INK, true));
-        root.addView(Ui.label(this, due > 0 ? "جلسة قصيرة بتثبّت الذاكرة." : "لسا ما في شي مستحق.", 20, Ui.MUTED, false));
-        root.addView(Ui.gap(this, 8));
-        root.addView(Ui.button(this, "ابدأ المراجعة", true, new View.OnClickListener() {
-            @Override public void onClick(View v) { go("review", ""); }
-        }));
         final Pack.Lesson next = HakiApp.pack.nextUnseen(HakiApp.db);
         if (next != null) {
-            root.addView(Ui.gap(this, 16));
             root.addView(Ui.label(this, "الدرس الجاي", 18, Ui.MUTED, true));
-            root.addView(Ui.label(this, next.titleAr, 30, Ui.INK, true));
+            root.addView(Ui.label(this, next.titleAr, 32, Ui.INK, true));
             root.addView(Ui.label(this, next.blurbAr, 18, Ui.MUTED, false));
             root.addView(Ui.gap(this, 8));
-            root.addView(Ui.button(this, "كمّل الدرس", false, new View.OnClickListener() {
+            root.addView(Ui.button(this, "ابدأ الدرس", true, new View.OnClickListener() {
                 @Override public void onClick(View v) { go("study", next.id); }
             }));
         }
+        int due = HakiApp.db.dueCount(HakiApp.pack);
+        root.addView(Ui.gap(this, 16));
+        root.addView(Ui.label(this, "مراجعة اليوم: " + due, 24, Ui.INK, true));
+        root.addView(Ui.gap(this, 8));
+        root.addView(Ui.button(this, "ابدأ المراجعة", false, new View.OnClickListener() {
+            @Override public void onClick(View v) { go("review", ""); }
+        }));
         root.addView(Ui.gap(this, 16));
         root.addView(nav(root));
     }
