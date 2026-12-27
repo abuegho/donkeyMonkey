@@ -1,5 +1,0 @@
-Binary assets are stored as base64 so they can be restored:
-base64 -d android/haki-release.keystore.b64 > android/haki-release.keystore
-base64 -d android/app/src/main/res/drawable/ic_launcher.png.b64 > android/app/src/main/res/drawable/ic_launcher.png
-The signing alias is haki. The password is in README.md. Keep that key so an update installs over the old app.
-Fonts and the Gradle wrapper jar are not in this commit; download them when rebuilding.
