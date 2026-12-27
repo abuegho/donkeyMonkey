@@ -651,8 +651,14 @@ public final class HostActivity extends Activity implements UpdateService.Listen
             root.addView(Ui.button(this, "ثبّت تحديث التطبيق", false, new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     Intent intent = new Intent(Intent.ACTION_VIEW);
-                    intent.setDataAndType(Uri.fromFile(new File(path)), "application/vnd.android.package-archive");
-                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    File file = new File(path);
+                    if (android.os.Build.VERSION.SDK_INT >= 24) {
+                        intent.setDataAndType(ApkProvider.uriFor(file), "application/vnd.android.package-archive");
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    } else {
+                        intent.setDataAndType(Uri.fromFile(file), "application/vnd.android.package-archive");
+                    }
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(intent);
                 }
             }));
