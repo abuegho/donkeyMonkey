@@ -8,9 +8,9 @@ android {
     defaultConfig {
         applicationId "com.donkeymonkey.haki"
         minSdk 21
-        targetSdk 22
-        versionCode 3
-        versionName "1.1.1"
+        targetSdk 24
+        versionCode 4
+        versionName "1.1.2"
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8

@@ -44,8 +44,8 @@ def main():
         "url": "https://raw.githubusercontent.com/abuegho/donkeyMonkey/main/packs/en-us-levantine.json",
         "notesAr": "حصة الإنجليزي. التطبيق بيفحص هاد الملف الصغير أولاً، وبينزّل الحصة بس إذا تغيّر رقم النسخة.",
         "app": {
-            "versionCode": 3,
-            "versionName": "1.1.1",
+            "versionCode": 4,
+            "versionName": "1.1.2",
             "apkUrl": "https://github.com/abuegho/donkeyMonkey/releases/download/v1.0.0/haki-english.apk",
             "sha256": "",
         },

@@ -22,5 +22,10 @@
         <service
             android:name=".UpdateService"
             android:exported="false" />
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="com.donkeymonkey.haki.apk"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>
