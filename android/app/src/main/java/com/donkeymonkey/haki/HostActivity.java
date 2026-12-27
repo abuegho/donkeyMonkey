@@ -255,12 +255,12 @@ public final class HostActivity extends Activity implements UpdateService.Listen
 
     private void lessons(LinearLayout root) {
         root.addView(Ui.label(this, "الدروس", 34, Ui.INK, true));
-        root.addView(Ui.label(this, "ثمانية كلمات بكل درس.", 18, Ui.MUTED, false));
+        root.addView(Ui.label(this, "إحماء أول، ست دروس. بعدين المتوسط.", 18, Ui.MUTED, false));
         root.addView(Ui.gap(this, 8));
         LinearLayout filters = new LinearLayout(this);
         filters.setOrientation(LinearLayout.HORIZONTAL);
         filters.addView(filterButton("الكل", "all"));
-        filters.addView(filterButton("مبتدئ", "beginner"));
+        filters.addView(filterButton("إحماء", "beginner"));
         filters.addView(filterButton("متوسط", "intermediate"));
         root.addView(filters);
         root.addView(Ui.gap(this, 10));

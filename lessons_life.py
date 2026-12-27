@@ -17,7 +17,7 @@ def I(i, en, ar, say, ex_en, ex_ar, tip):
 def L(i, title_ar, title_en, blurb, items):
     return {
         "id": i,
-        "level": "beginner",
+        "level": "intermediate",
         "titleAr": title_ar,
         "titleEn": title_en,
         "blurbAr": blurb,

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Beginner lessons: North American English for Levantine Arabic speakers."""
+"""Beginner lessons are a short warm-up. Later lessons in this file are intermediate."""
 
 
 def I(i, en, ar, say, ex_en, ex_ar, tip):
@@ -14,10 +14,13 @@ def I(i, en, ar, say, ex_en, ex_ar, tip):
     }
 
 
+WARMUP = {"sounds", "greetings", "polite", "understand", "intro", "numbers"}
+
+
 def L(i, title_ar, title_en, blurb, items):
     return {
         "id": i,
-        "level": "beginner",
+        "level": "beginner" if i in WARMUP else "intermediate",
         "titleAr": title_ar,
         "titleEn": title_en,
         "blurbAr": blurb,
@@ -30,7 +33,7 @@ LESSONS = [
         "sounds",
         "أصوات بتفرق",
         "Sounds",
-        "ثماني أصوات بتخلي الإنجليزي الأميركي أوضح. اسمعها اليوم، ورح ترجع بالكلمات.",
+        "إحماء. ثماني أصوات بتوضح الكلمة. اسمعها، ورح ترجع بالدروس.",
         [
             I("p-pen", "pen", "قلم. صوت P مش B.", "پِن", "This is my pen.", "هاد قلمي.", "P: سكّر الشفتين وافتحهم بنفخة. ما في اهتزاز. B فيها اهتزاز."),
             I("v-very", "very", "كتير. صوت V.", "ڤِري", "Thank you very much.", "شكراً كتير.", "V زي أول ڤيديو: الأسنان الفوق على الشفة التحت. مش ف ومش ب."),
@@ -46,14 +49,14 @@ LESSONS = [
         "greetings",
         "التحيات",
         "Greetings",
-        "تحيات هادية تكفي الباب والجيران والعيادة.",
+        "إحماء. تحيات قصيرة تكفي الباب والجيران.",
         [
             I("hello", "Hello", "مرحبا.", "هَلو", "Hello, my name is Sam.", "مرحبا، اسمي سام.", "مع الكبار والغربا Hello أهدى من Hi. اسمع المقطع الثاني أقوى: هَلو."),
             I("hi", "Hi", "أهلا، تحية خفيفة.", "هاي", "Hi, how are you?", "أهلا، كيفك؟", "Hi للجيران القراب. إذا متردد، ارجع لـ Hello."),
             I("good-morning", "Good morning", "صباح الخير.", "غود مورنِنغ", "Good morning. How are you?", "صباح الخير. كيفك؟", "تنقال من الصبح لحدود الظهر."),
             I("good-evening", "Good evening", "مساء الخير.", "غود إيفنِنغ", "Good evening.", "مساء الخير.", "من العصر للمسا. Good night غير: صارت وقت النوم."),
             I("how-are-you", "How are you?", "كيفك؟", "هاو آر يو", "How are you today?", "كيفك اليوم؟", "سؤال لطيف، مو تحقيق. جواب قصير بكفّي."),
-            I("im-good", "I'm good, thank you.", "منيح، شكراً.", "آيم غود، ثانك يو", "I'm good, thank you.", "منيح، شكراً.", "بأميركا I'm good أشيع من I'm fine. غود = منيح."),
+            I("im-good", "I'm good, thank you.", "منيح، شكراً.", "آيم غود، ثانك يو", "I'm good, thank you.", "منيح، شكراً.", "I'm good أشيع من I'm fine. غود = منيح."),
             I("nice-to-meet", "Nice to meet you.", "تشرّفنا.", "نايس تو ميت يو", "Nice to meet you.", "تشرّفنا.", "قولها أول مرة بس. اللقاء الجاي: Hello كيفك."),
             I("goodbye", "Goodbye", "مع السلامة.", "غودباي", "Goodbye. See you tomorrow.", "مع السلامة. منشوفك بكرا.", "Bye أخف. Goodbye أوضح وأدب مع الكبير."),
         ],
@@ -62,7 +65,7 @@ LESSONS = [
         "polite",
         "كلمات الأدب",
         "Being polite",
-        "جمل قصيرة بتفتح الباب وبتسكّره بلطف.",
+        "إحماء. كلمات قصيرة بتفتح الكلام وبتسكّره بلطف.",
         [
             I("please", "Please", "لو سمحت.", "بليز", "Water, please.", "ميّ، لو سمحت.", "حط Please بآخر الطلب. ناس كتير بتبتسم لما تسمعها."),
             I("thank-you", "Thank you", "شكراً.", "ثانك يو", "Thank you for your help.", "شكراً ع مساعدتك.", "ارجع لصوت ث: لسانك بين الأسنان. ثانك."),
@@ -78,7 +81,7 @@ LESSONS = [
         "understand",
         "إذا ما فهمت",
         "When you don't understand",
-        "هدول الجمل بيحموك. ما في داعي تخجل.",
+        "إحماء. إذا ما فهمت، عندك جملة جاهزة.",
         [
             I("dont-understand", "I don't understand.", "ما فهمت.", "آي دُنت أندَرستاند", "I don't understand.", "ما فهمت.", "جملة كاملة ومحترمة. don't = ما. صوت النفي واضح."),
             I("speak-slowly", "Please speak slowly.", "لو سمحت احكي ببطء.", "بليز سپيك سلوْلي", "Please speak slowly.", "احكي ببطء لو سمحت.", "slowly آخرها إي خفيفة: سلوْلي. فيك تطلبها بأي وقت."),
@@ -94,7 +97,7 @@ LESSONS = [
         "intro",
         "تعارف",
         "Introducing yourself",
-        "اسمك، بلدك، ووين ساكن. جمل بتستعملها كل ما تلتقي بحدا.",
+        "إحماء. اسمك ووين ساكن، بجمل قصيرة.",
         [
             I("my-name", "My name is…", "اسمي…", "ماي نَيم إز", "My name is Nadia.", "اسمي ناديا.", "وقّف بعد is وحط اسمك. name فيها N واضحة."),
             I("your-name", "What is your name?", "شو اسمك؟", "وَت إز يور نَيم", "What is your name?", "شو اسمك؟", "your = يور، ملكك. what = شو."),
@@ -110,13 +113,13 @@ LESSONS = [
         "numbers",
         "أرقام بتلزمك",
         "Numbers",
-        "مش كل الأرقام دفعة وحدة. هدول بيكفّوا للتلفون والموعد والسعر.",
+        "إحماء. أرقام قليلة للتلفون والموعد.",
         [
             I("zero", "zero", "صفر.", "زيرو", "My number has a zero.", "رقمي فيه صفر.", "بالتلفون في ناس بتقول oh كمان. zero أوضح."),
             I("one", "one", "واحد.", "وَن", "One coffee, please.", "قهوة وحدة لو سمحت.", "وَن كلمة قصيرة. اربطها بـ one moment."),
             I("two", "two", "تنين.", "تو", "Two tickets, please.", "تذكرتين لو سمحت.", "تو، الشفة مدوّرة. مش «توو» طويلة زيادة."),
             I("three", "three", "تلاتة.", "ثري", "I have three children.", "عندي تلات ولاد.", "ث بالأول زي thank. ثري."),
-            I("four", "four", "أربعة.", "فور", "Room four, please.", "أوضة أربعة لو سمحت.", "فور. الراء أميركية ناعمة بالآخر."),
+            I("four", "four", "أربعة.", "فور", "Room four, please.", "أوضة أربعة لو سمحت.", "فور. الراء ناعمة بالآخر."),
             I("five", "five", "خمسة.", "فايڤ", "Five dollars.", "خمسة دولار.", "V بالآخر: فايڤ. ارجع لدرس صوت V."),
             I("ten", "ten", "عشرة.", "تِن", "I need ten minutes.", "بدي عشر دقايق.", "تِن قصيرة. مش «تين» ممدودة."),
             I("my-number", "My number is…", "رقمي…", "ماي نَمبَر إز", "My number is 555-0100.", "رقمي ٥٥٥-٠١٠٠.", "number فيها مبر. قول الأرقام وحدة وحدة بهدوء."),
