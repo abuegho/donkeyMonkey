@@ -144,7 +144,7 @@ public final class HostActivity extends Activity implements UpdateService.Listen
 
     private void home(LinearLayout root) {
         root.addView(Ui.label(this, "حكي", 40, Ui.OLIVE, true));
-        root.addView(Ui.label(this, "إنجليزي أميركي، خطوة خطوة", 22, Ui.MUTED, false));
+        root.addView(Ui.label(this, "إنجليزي، خطوة خطوة", 22, Ui.MUTED, false));
         root.addView(Ui.gap(this, 12));
         int due = HakiApp.db.dueCount(HakiApp.pack);
         root.addView(Ui.label(this, "مراجعة اليوم: " + due, 28, Ui.INK, true));
@@ -187,7 +187,7 @@ public final class HostActivity extends Activity implements UpdateService.Listen
     }
 
     private void welcome(LinearLayout root) {
-        root.addView(Ui.label(this, "حكي بيعلّمك إنجليزي أميركي شوي شوي.", 32, Ui.INK, true));
+        root.addView(Ui.label(this, "حكي بيعلّمك الإنجليزي شوي شوي.", 32, Ui.INK, true));
         root.addView(Ui.gap(this, 8));
         root.addView(Ui.label(this, "بتشوف الكلمة، بتسمعها، وبتجرّب تتذكّرها. فيك توقف أي وقت.", 22, Ui.MUTED, false));
         root.addView(Ui.gap(this, 12));

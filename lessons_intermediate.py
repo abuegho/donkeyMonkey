@@ -124,8 +124,8 @@ LESSONS = [
     ),
     L(
         "american",
-        "هيك بنحكى بأميركا",
-        "North American words",
+        "كلمات بتسمعها",
+        "Words you'll hear",
         "كلمات بتسمعها هون، غير اللي ممكن سمعتها بإنجليزي ثاني.",
         [
             I("apartment", "apartment", "الشقّة.", "أپارتمِنت", "I live in an apartment.", "ساكن بشقة.", "مش flat. apartment الشقّة. قسّمها أ / پارت / مِنت."),

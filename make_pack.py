@@ -15,7 +15,7 @@ WORKSPACE = os.path.dirname(ROOT)
 
 PACK = {
     "id": "en-us-levantine",
-    "version": 2,
+    "version": 3,
     "dialect": "en-US",
     "titleAr": "حكي",
     "titleEn": "Haki",
@@ -42,10 +42,10 @@ def main():
         "sha256": digest,
         "bytes": len(blob),
         "url": "https://raw.githubusercontent.com/abuegho/donkeyMonkey/main/packs/en-us-levantine.json",
-        "notesAr": "حصة إنجليزي أميركي. التطبيق بيفحص هاد الملف الصغير أولاً، وبينزّل الحصة بس إذا تغيّر رقم النسخة.",
+        "notesAr": "حصة الإنجليزي. التطبيق بيفحص هاد الملف الصغير أولاً، وبينزّل الحصة بس إذا تغيّر رقم النسخة.",
         "app": {
-            "versionCode": 2,
-            "versionName": "1.1.0",
+            "versionCode": 3,
+            "versionName": "1.1.1",
             "apkUrl": "https://github.com/abuegho/donkeyMonkey/releases/download/v1.0.0/haki-english.apk",
             "sha256": "",
         },
