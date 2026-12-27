@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -133,7 +135,57 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         else if ("settings".equals(screen)) settings(root);
         else home(root);
         scroll.addView(root);
-        setContentView(scroll);
+        LinearLayout frame = Ui.column(this);
+        frame.setBackgroundColor(Ui.SAND);
+        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+        scroll.setLayoutParams(scrollParams);
+        frame.addView(scroll);
+        frame.addView(menuBar());
+        setContentView(frame);
+    }
+
+    private View menuBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        bar.setBackgroundColor(Ui.PAPER);
+        String active = "home";
+        if ("lessons".equals(screen) || "study".equals(screen)) active = "lessons";
+        else if ("review".equals(screen)) active = "review";
+        else if ("practice".equals(screen)) active = "practice";
+        else if ("settings".equals(screen)) active = "settings";
+        else if ("progress".equals(screen)) active = "progress";
+        bar.addView(tab("البيت", "home", active));
+        bar.addView(tab("الدروس", "lessons", active));
+        bar.addView(tab("مراجعة", "review", active));
+        bar.addView(tab("تمرين", "practice", active));
+        bar.addView(tab("الإعدادات", "settings", active));
+        return bar;
+    }
+
+    private TextView tab(final String label, final String dest, String active) {
+        boolean on = dest.equals(active);
+        TextView view = Ui.label(this, label, 15, on ? 0xFFFFFAF3 : Ui.INK, true);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        view.setLayoutParams(params);
+        int pad = Ui.dp(this, 10);
+        view.setPadding(Ui.dp(this, 2), pad, Ui.dp(this, 2), pad);
+        view.setMinHeight(Ui.dp(this, 64));
+        view.setGravity(Gravity.CENTER);
+        view.setBackgroundColor(on ? Ui.OLIVE : Ui.PAPER);
+        view.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                HakiApp.speaker.stop();
+                screen = dest;
+                arg = "";
+                stack.clear();
+                stack.add(screen + "\n");
+                if ("review".equals(dest)) resetReview();
+                render();
+            }
+        });
+        return view;
     }
 
     private void home(LinearLayout root) {
@@ -159,25 +211,9 @@ public final class HostActivity extends Activity implements UpdateService.Listen
             @Override public void onClick(View v) { go("review", ""); }
         }));
         root.addView(Ui.gap(this, 16));
-        root.addView(nav(root));
-    }
-
-    private View nav(LinearLayout root) {
-        LinearLayout box = Ui.column(this);
-        box.addView(link("الدروس", "lessons"));
-        box.addView(Ui.gap(this, 8));
-        box.addView(link("تمرين", "practice"));
-        box.addView(Ui.gap(this, 8));
-        box.addView(link("تقدّمي", "progress"));
-        box.addView(Ui.gap(this, 8));
-        box.addView(link("الإعدادات", "settings"));
-        return box;
-    }
-
-    private TextView link(final String label, final String dest) {
-        return Ui.button(this, label, false, new View.OnClickListener() {
-            @Override public void onClick(View v) { go(dest, ""); }
-        });
+        root.addView(Ui.button(this, "تقدّمي", false, new View.OnClickListener() {
+            @Override public void onClick(View v) { go("progress", ""); }
+        }));
     }
 
     private void welcome(LinearLayout root) {
