@@ -16,11 +16,13 @@ public final class UpdateService extends Service {
     @Override
     public int onStartCommand(final Intent intent, int flags, final int startId) {
         final boolean force = intent != null && intent.getBooleanExtra("force", false);
+        final boolean app = intent != null && intent.getBooleanExtra("app", false);
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    PackStore.maybeUpdate(getApplicationContext(), force);
+                    if (app) PackStore.checkRelease(getApplicationContext());
+                    else PackStore.maybeUpdate(getApplicationContext(), force);
                 } finally {
                     new Handler(Looper.getMainLooper()).post(new Runnable() {
                         @Override

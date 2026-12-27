@@ -15,6 +15,7 @@ import java.security.MessageDigest;
 
 public final class PackStore {
     public static final String MANIFEST = "https://raw.githubusercontent.com/abuegho/donkeyMonkey/main/packs/manifest.json";
+    public static final String RELEASE = "https://api.github.com/repos/abuegho/donkeyMonkey/releases/latest";
     private static final long WEEK = 7L * 24L * 60L * 60L * 1000L;
 
     public static Pack load(Context context) {
@@ -84,6 +85,90 @@ public final class PackStore {
             prefs.lastCheck(System.currentTimeMillis());
             prefs.note("ما قدرنا نتحقق هلق. الحصة المحفوظة لسا شغّالة من غير نت.");
         }
+    }
+
+    public static void checkRelease(Context context) {
+        Prefs prefs = new Prefs(context);
+        try {
+            prefs.note("عم نفحص إصدارات التطبيق…");
+            HttpURLConnection connection = open(RELEASE);
+            connection.setRequestProperty("Accept", "application/vnd.github+json");
+            connection.connect();
+            int code = connection.getResponseCode();
+            if (code < 200 || code >= 300) throw new IllegalStateException("release");
+            String body = readLimited(connection.getInputStream(), 400000);
+            connection.disconnect();
+            org.json.JSONObject release = new org.json.JSONObject(body);
+            String remote = release.optString("tag_name", "").replaceFirst("^[vV]", "");
+            if (remote.length() == 0 || compareVersions(remote, BuildConfig.VERSION_NAME) <= 0) {
+                prefs.note("التطبيق محدّث. النسخة " + BuildConfig.VERSION_NAME + ".");
+                return;
+            }
+            org.json.JSONArray assets = release.optJSONArray("assets");
+            String url = "";
+            String hashUrl = "";
+            if (assets != null) {
+                for (int i = 0; i < assets.length(); i++) {
+                    org.json.JSONObject asset = assets.getJSONObject(i);
+                    String name = asset.optString("name", "");
+                    String link = asset.optString("browser_download_url", "");
+                    if ("haki-english.apk".equals(name)) url = link;
+                    if ("haki-english.apk.sha256".equals(name)) hashUrl = link;
+                }
+            }
+            if (!releaseAsset(url)) throw new IllegalStateException("asset");
+            File apk = new File(context.getExternalFilesDir(null), "haki-update.apk");
+            download(url, apk, 80000000);
+            String hash = hashUrl.length() > 0 && releaseAsset(hashUrl) ? readHash(hashUrl) : "";
+            if (hash.length() == 64 && !hash.equalsIgnoreCase(sha256(apk))) {
+                apk.delete();
+                throw new IllegalStateException("hash");
+            }
+            context.getSharedPreferences("haki", Context.MODE_PRIVATE).edit()
+                .putString("apk", apk.getAbsolutePath())
+                .putString("apkVersion", remote)
+                .apply();
+            prefs.note("تنزّل إصدار " + remote + ". اضغط ثبّت تحديث التطبيق.");
+        } catch (Exception error) {
+            prefs.note("ما قدرنا نجيب إصدار جديد. النسخة " + BuildConfig.VERSION_NAME + " لسا شغّالة.");
+        }
+    }
+
+    private static boolean releaseAsset(String url) {
+        return allowed(url) && url.startsWith("https://github.com/abuegho/donkeyMonkey/releases/download/") && url.indexOf("..") < 0;
+    }
+
+    private static String readHash(String url) throws Exception {
+        HttpURLConnection connection = open(url);
+        connection.setRequestProperty("Accept", "text/plain");
+        connection.connect();
+        String text = readLimited(connection.getInputStream(), 200).trim();
+        connection.disconnect();
+        int space = text.indexOf(' ');
+        if (space > 0) text = text.substring(0, space);
+        return text.trim();
+    }
+
+    private static int compareVersions(String left, String right) {
+        String[] a = left.split("\\.");
+        String[] b = right.split("\\.");
+        int count = Math.max(a.length, b.length);
+        for (int i = 0; i < count; i++) {
+            int av = i < a.length ? number(a[i]) : 0;
+            int bv = i < b.length ? number(b[i]) : 0;
+            if (av != bv) return av - bv;
+        }
+        return 0;
+    }
+
+    private static int number(String part) {
+        int value = 0;
+        for (int i = 0; i < part.length(); i++) {
+            char c = part.charAt(i);
+            if (c < '0' || c > '9') break;
+            value = value * 10 + (c - '0');
+        }
+        return value;
     }
 
     private static void considerApp(Context context, org.json.JSONObject app) {
