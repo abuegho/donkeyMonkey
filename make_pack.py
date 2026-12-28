@@ -5,6 +5,7 @@
 import hashlib
 import json
 import os
+import re
 
 from lessons_beginner import LESSONS as BEGINNER
 from lessons_life import LESSONS as LIFE
@@ -13,15 +14,40 @@ from lessons_next import LESSONS as NEXT
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 WORKSPACE = os.path.dirname(ROOT)
+ARABIC = re.compile(r"[\u0600-\u06FF]")
 
 PACK = {
     "id": "en-us-levantine",
-    "version": 5,
+    "version": 6,
     "dialect": "en-US",
     "titleAr": "حكي",
     "titleEn": "Haki",
     "lessons": BEGINNER + LIFE + INTERMEDIATE + NEXT,
 }
+
+
+def clean_tip(tip, ar, say):
+    """Hints may coach the sound. They may not give the Arabic meaning."""
+    gloss = [word for word in re.findall(r"[\u0600-\u06FF]{4,}", ar)]
+    kept = []
+    for sentence in re.split(r"\s*\.\s*", tip.strip()):
+        sentence = sentence.strip()
+        if not sentence:
+            continue
+        if "=" in sentence and ARABIC.search(sentence.split("=", 1)[1]):
+            continue
+        if "يعني" in sentence or "المعنى" in sentence:
+            continue
+        if any(word in sentence for word in gloss):
+            continue
+        kept.append(sentence)
+    out = ". ".join(kept).strip()
+    out = re.sub(r"\s+", " ", out)
+    if out and not out.endswith("."):
+        out += "."
+    if len(re.sub(r"\s", "", out)) < 8:
+        out = "اسمعها مرتين، وبعدين جرب تحكيها: %s." % say
+    return out
 
 def main():
     ids = []
@@ -29,6 +55,7 @@ def main():
         if len(lesson["items"]) != 8:
             raise SystemExit("lesson %s has %d items" % (lesson["id"], len(lesson["items"])))
         for item in lesson["items"]:
+            item["tip"] = clean_tip(item["tip"], item["ar"], item["say"])
             ids.append(item["id"])
             for key in ("en", "ar", "say", "exEn", "exAr", "tip"):
                 if not str(item.get(key, "")).strip():
@@ -45,8 +72,8 @@ def main():
         "url": "https://raw.githubusercontent.com/abuegho/donkeyMonkey/main/packs/en-us-levantine.json",
         "notesAr": "حصة الإنجليزي. التطبيق بيفحص هاد الملف الصغير أولاً، وبينزّل الحصة بس إذا تغيّر رقم النسخة.",
         "app": {
-            "versionCode": 14,
-            "versionName": "1.1.12",
+            "versionCode": 15,
+            "versionName": "1.1.13",
             "apkUrl": "https://github.com/abuegho/donkeyMonkey/releases/latest/download/haki-english.apk",
             "sha256": "",
         },
