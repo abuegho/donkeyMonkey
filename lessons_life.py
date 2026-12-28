@@ -54,7 +54,7 @@ LESSONS = [
             I("pay-receipt", "receipt", "الفاتورة.", "رِسيت", "Can I have a receipt?", "فيني آخد فاتورة؟", "receipt هون رِسيت، مو «ريسيبت» كاملة. الـ P ما بتنلفظ."),
             I("too-much", "That's too much.", "هاد كتير.", "ذَتس تو مَتْش", "That's too much for me.", "هاد كتير عليي.", "too much = كتير زيادة. جملة هادية، مو خصام."),
             I("keep-change", "Keep the change.", "خلّي الباقي إلك.", "كيپ ذا تْشَينج", "Keep the change.", "خلّي الباقي إلك.", "change = الباقي. جملة لطيفة إذا المبلغ صغير."),
-            I("on-sale", "Is this on sale?", "هاد عليه تخفيض؟", "إز ذِس أُن سَيل", "Is this on sale?", "هاد عليه تخفيض؟", "on sale = مخفّض. sale = سَيل، زي كلمة «سيل» المعروفة."),
+            I("on-sale", "Is this on sale?", "هاد عليه تخفيض؟", "إز ذِس أُن سَيل", "Is this on sale?", "هاد عليه تخفيض؟", "on sale = مخفّض. sale = سَيل، مثل كلمة «سيل» المعروفة."),
             I("exact", "I have the exact amount.", "معي المبلغ بالضبط.", "آي هاڤ ذي إغزَكت أمَونت", "I have the exact amount.", "معي المبلغ بالضبط.", "exact = بالضبط. amount = المبلغ. قولها إذا ما بدك باقي."),
         ],
     ),
