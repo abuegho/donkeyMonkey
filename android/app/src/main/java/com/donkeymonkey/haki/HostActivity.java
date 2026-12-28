@@ -342,6 +342,20 @@ public final class HostActivity extends Activity implements UpdateService.Listen
             if (row.id.equals(lesson.id)) place = inLevel;
         }
         root.addView(Ui.label(this, "درس " + place + " من " + inLevel + " · " + levelName(lesson.level), 18, Ui.OLIVE, true));
+        if ("bridge".equals(phase)) {
+            root.addView(Ui.gap(this, 12));
+            root.addView(Ui.label(this, "هلق الذاكرة", 34, Ui.INK, true));
+            root.addView(Ui.label(this, "رح تشوف المعنى بس. حاول تتذكّر الكلمة، وبعدين خبرني إذا رجعت.", 22, Ui.MUTED, false));
+            root.addView(Ui.gap(this, 12));
+            root.addView(Ui.button(this, "يلا", true, new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    phase = "recall";
+                    revealed = false;
+                    render();
+                }
+            }));
+            return;
+        }
         if ("done".equals(phase) || ("recall".equals(phase) && index >= queue.size())) {
             root.addView(Ui.label(this, "خلّصنا «" + lesson.titleAr + "»", 32, Ui.OLIVE, true));
             root.addView(Ui.label(this, "صح " + remembered + "، و" + missed + " رح ترجع بالمراجعة.", 22, Ui.INK, false));
@@ -377,6 +391,12 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         root.addView(Ui.label(this, lesson.titleAr, 30, Ui.INK, true));
         root.addView(Ui.label(this, promptStep() + " " + (index + 1) + " من " + queue.size(), 18, Ui.MUTED, false));
         root.addView(Ui.gap(this, 8));
+        if ("recall".equals(phase)) {
+            drawMemory(root, item);
+            root.addView(Ui.gap(this, 12));
+            root.addView(link("كل الدروس", "lessons"));
+            return;
+        }
         if ("encode".equals(phase)) {
             root.addView(Ui.english(this, item.en, 40, true));
             root.addView(Ui.gap(this, 8));
@@ -660,6 +680,48 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         root.addView(nextButton(item, HakiApp.pack.lesson(arg)));
     }
 
+    private void drawMemory(LinearLayout root, final Pack.Item item) {
+        root.addView(Ui.label(this, item.ar, 34, Ui.INK, true));
+        if (!revealed) {
+            root.addView(Ui.gap(this, 12));
+            root.addView(Ui.button(this, "حاولت", true, new View.OnClickListener() {
+                @Override public void onClick(View v) { revealed = true; render(); }
+            }));
+            return;
+        }
+        root.addView(Ui.gap(this, 8));
+        root.addView(Ui.english(this, item.en, 36, true));
+        hint(root, item);
+        root.addView(Ui.gap(this, 10));
+        root.addView(memoryGrade(item.id, "ما تذكّرتها", "again", false));
+        root.addView(Ui.gap(this, 8));
+        root.addView(memoryGrade(item.id, "تذكّرتها", "good", true));
+        root.addView(Ui.gap(this, 8));
+        root.addView(memoryGrade(item.id, "سهلة", "easy", false));
+    }
+
+    private TextView memoryGrade(final String id, String label, final String grade, boolean primary) {
+        return Ui.button(this, label, primary, new View.OnClickListener() {
+            @Override public void onClick(View v) { finishRecall(id, grade); }
+        });
+    }
+
+    private void finishRecall(String id, String grade) {
+        HakiApp.db.grade(id, grade);
+        HakiApp.prefs.touchStreak();
+        if ("again".equals(grade)) missed++;
+        else remembered++;
+        answered++;
+        revealed = false;
+        picked = -1;
+        if (index + 1 >= queue.size()) phase = "done";
+        else {
+            index++;
+            preparePrompt();
+        }
+        render();
+    }
+
     private TextView nextButton(final Pack.Item item, final Pack.Lesson lesson) {
         int last = lesson == null ? queue.size() : lesson.items.size();
         String label = index + 1 >= queue.size() && "recall".equals(phase) ? "خلّص الدرس" : "check".equals(phase) && index + 1 >= last ? "يلا التذكّر" : "اللي بعد";
@@ -720,10 +782,10 @@ public final class HostActivity extends Activity implements UpdateService.Listen
             else missed++;
             picked = -1;
             if (index + 1 >= queue.size()) {
-                phase = "recall";
+                phase = "bridge";
                 index = 0;
                 Collections.shuffle(queue);
-                dealFormats();
+                revealed = false;
                 preparePrompt();
             } else {
                 index++;
