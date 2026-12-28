@@ -23,6 +23,9 @@
         <service
             android:name=".UpdateService"
             android:exported="false" />
+        <receiver
+            android:name=".InstallReceiver"
+            android:exported="false" />
         <provider
             android:name=".ApkProvider"
             android:authorities="com.donkeymonkey.haki.apk"
