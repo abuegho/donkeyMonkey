@@ -359,8 +359,11 @@ public final class HostActivity extends Activity implements UpdateService.Listen
                 root.addView(Ui.gap(this, 8));
                 root.addView(Ui.label(this, item.ar, 24, Ui.INK, false));
                 root.addView(Ui.english(this, item.exEn, 20, false));
-                root.addView(Ui.label(this, item.exAr, 18, Ui.MUTED, false));
                 if (item.tip.length() > 0) root.addView(Ui.label(this, item.tip, 16, Ui.MUTED, false));
+            } else if ("check".equals(phase)) {
+                root.addView(Ui.gap(this, 8));
+                root.addView(Ui.english(this, item.exEn, 20, false));
+                if (picked >= 0) root.addView(Ui.label(this, item.exAr, 18, Ui.MUTED, false));
             }
             root.addView(Ui.gap(this, 10));
             root.addView(speakRow(item.en));
