@@ -49,7 +49,7 @@ public final class HostActivity extends Activity implements UpdateService.Listen
     private final List<String> options = new ArrayList<String>();
     private final List<String> locked = new ArrayList<String>();
     private String matchPick = "";
-    private String levelFilter = "all";
+    private String levelFilter = "beginner";
     private String format = "choice";
     private final Map<String, String> formats = new HashMap<String, String>();
     private final Random random = new Random();
@@ -134,7 +134,10 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         for (int i = 0; i < lesson.items.size(); i++) queue.add(lesson.items.get(i).id);
         dealFormats();
         preparePrompt();
-        if ("type".equals(format) || "speak".equals(format)) phase = "check";
+        if (straightToQuestion()) {
+            phase = "check";
+            cueQuestion();
+        }
     }
 
     private void resetReview() {
@@ -226,8 +229,8 @@ public final class HostActivity extends Activity implements UpdateService.Listen
 
     private void home(LinearLayout root) {
         root.addView(Ui.label(this, "حكي", 40, Ui.OLIVE, true));
-        root.addView(Ui.label(this, "إنجليزي، خطوة خطوة", 22, Ui.MUTED, false));
-        root.addView(Ui.label(this, HakiApp.pack.lessons.size() + " درس على الجهاز", 20, Ui.INK, false));
+        root.addView(Ui.label(this, "إنجليزي، وتمرين للذاكرة", 22, Ui.MUTED, false));
+        root.addView(Ui.label(this, "بتسمع، بتحفظ، وبترجّع الكلمة.", 20, Ui.INK, false));
         root.addView(Ui.gap(this, 12));
         final Pack.Lesson next = HakiApp.pack.nextUnseen(HakiApp.db);
         if (next != null) {
@@ -259,9 +262,9 @@ public final class HostActivity extends Activity implements UpdateService.Listen
     }
 
     private void welcome(LinearLayout root) {
-        root.addView(Ui.label(this, "حكي بيعلّمك الإنجليزي شوي شوي.", 32, Ui.INK, true));
+        root.addView(Ui.label(this, "حكي تمرين للإنجليزي وللذاكرة.", 32, Ui.INK, true));
         root.addView(Ui.gap(this, 8));
-        root.addView(Ui.label(this, "بتشوف الكلمة، بتسمعها، وبتجرّب تتذكّرها. فيك توقف أي وقت.", 22, Ui.MUTED, false));
+        root.addView(Ui.label(this, "بتسمع، بتحفظ، وبترجّع. الإحماء خفيف. المتقدّم بجملة أطول.", 22, Ui.MUTED, false));
         root.addView(Ui.gap(this, 12));
         root.addView(Ui.label(this, "قدّيش بدك الحرف؟", 22, Ui.INK, true));
         root.addView(sizeButton("كبير", 0));
@@ -290,18 +293,18 @@ public final class HostActivity extends Activity implements UpdateService.Listen
 
     private void lessons(LinearLayout root) {
         root.addView(Ui.label(this, "الدروس", 34, Ui.INK, true));
-        root.addView(Ui.label(this, "إحماء أول، ست دروس. بعدين المتوسط.", 18, Ui.MUTED, false));
+        root.addView(Ui.label(this, "مستوى واحد كل مرة. الإحماء تركيز. المتوسط ذاكرة اليوم. المتقدّم حفظ جملة.", 18, Ui.MUTED, false));
         root.addView(Ui.gap(this, 8));
         LinearLayout filters = new LinearLayout(this);
         filters.setOrientation(LinearLayout.HORIZONTAL);
-        filters.addView(filterButton("الكل", "all"));
         filters.addView(filterButton("إحماء", "beginner"));
         filters.addView(filterButton("متوسط", "intermediate"));
+        filters.addView(filterButton("متقدّم", "advanced"));
         root.addView(filters);
         root.addView(Ui.gap(this, 10));
         for (int i = 0; i < HakiApp.pack.lessons.size(); i++) {
             final Pack.Lesson lesson = HakiApp.pack.lessons.get(i);
-            if (!"all".equals(levelFilter) && !levelFilter.equals(lesson.level)) continue;
+            if (!levelFilter.equals(lesson.level)) continue;
             int seen = 0;
             for (int j = 0; j < lesson.items.size(); j++) if (HakiApp.db.get(lesson.items.get(j).id).seen) seen++;
             TextView card = Ui.label(this, lesson.titleAr + "\n" + lesson.blurbAr + "\nشفت " + seen + " من " + lesson.items.size(), 20, Ui.INK, false);
@@ -331,18 +334,29 @@ public final class HostActivity extends Activity implements UpdateService.Listen
             return;
         }
         int place = 1;
+        int inLevel = 0;
         for (int i = 0; i < HakiApp.pack.lessons.size(); i++) {
-            if (HakiApp.pack.lessons.get(i).id.equals(lesson.id)) place = i + 1;
+            Pack.Lesson row = HakiApp.pack.lessons.get(i);
+            if (!lesson.level.equals(row.level)) continue;
+            inLevel++;
+            if (row.id.equals(lesson.id)) place = inLevel;
         }
-        root.addView(Ui.label(this, "درس " + place + " من " + HakiApp.pack.lessons.size(), 18, Ui.OLIVE, true));
+        root.addView(Ui.label(this, "درس " + place + " من " + inLevel + " · " + levelName(lesson.level), 18, Ui.OLIVE, true));
         if ("done".equals(phase) || ("recall".equals(phase) && index >= queue.size())) {
             root.addView(Ui.label(this, "خلّصنا «" + lesson.titleAr + "»", 32, Ui.OLIVE, true));
             root.addView(Ui.label(this, "صح " + remembered + "، و" + missed + " رح ترجع بالمراجعة.", 22, Ui.INK, false));
             root.addView(Ui.gap(this, 10));
             Pack.Lesson upcoming = null;
+            boolean passed = false;
             for (int i = 0; i < HakiApp.pack.lessons.size(); i++) {
-                if (HakiApp.pack.lessons.get(i).id.equals(lesson.id) && i + 1 < HakiApp.pack.lessons.size()) {
-                    upcoming = HakiApp.pack.lessons.get(i + 1);
+                Pack.Lesson row = HakiApp.pack.lessons.get(i);
+                if (row.id.equals(lesson.id)) {
+                    passed = true;
+                    continue;
+                }
+                if (passed && lesson.level.equals(row.level)) {
+                    upcoming = row;
+                    break;
                 }
             }
             if (upcoming != null) {
@@ -390,6 +404,8 @@ public final class HostActivity extends Activity implements UpdateService.Listen
             drawType(root, item);
         } else if ("speak".equals(format)) {
             drawSpeak(root, item);
+        } else if ("hold".equals(format)) {
+            drawHold(root, item, lesson);
         } else if ("judge".equals(format)) {
             drawJudge(root, item);
         } else {
@@ -400,19 +416,28 @@ public final class HostActivity extends Activity implements UpdateService.Listen
     }
 
     private String promptStep() {
-        if ("encode".equals(phase)) return "اسمع الكلمة.";
+        if ("encode".equals(phase)) return "اسمع واحفظ.";
+        if ("hold".equals(format)) return "recall".equals(phase) ? "تدريب الذاكرة." : "اسمع واحفظ، وبعدين اختار.";
         if ("type".equals(format)) return "اكتب الكلمة بالإنجليزي.";
         if ("speak".equals(format)) return "قول الكلمة بصوت عالي.";
         if ("judge".equals(format)) return "recall".equals(phase) ? "هل الكلمة هي هيك؟" : "هاد المعنى صح؟";
-        if ("recall".equals(phase)) return "تذكّر الإنجليزي.";
+        if ("recall".equals(phase)) return "تدريب الذاكرة. تذكّر الإنجليزي.";
         return "شو المعنى؟";
     }
 
     private void drawChoice(LinearLayout root, final Pack.Item item, Pack.Lesson lesson) {
         if ("recall".equals(phase)) {
             root.addView(Ui.label(this, item.ar, 30, Ui.INK, true));
-            root.addView(Ui.label(this, item.say, 22, Ui.CLAY, false));
+            if (lesson != null && "beginner".equals(lesson.level)) root.addView(Ui.label(this, item.say, 22, Ui.CLAY, false));
             if (picked >= 0) root.addView(Ui.english(this, item.en, 36, true));
+        } else if (lesson != null && "advanced".equals(lesson.level)) {
+            root.addView(Ui.label(this, "اسمع واحفظ، وبعدين اختار.", 22, Ui.INK, true));
+            root.addView(Ui.gap(this, 8));
+            root.addView(speakRow(item.en));
+            if (picked >= 0) {
+                root.addView(Ui.english(this, item.en, 32, true));
+                root.addView(Ui.label(this, item.ar, 22, Ui.INK, false));
+            }
         } else {
             root.addView(Ui.english(this, item.en, 40, true));
             TextView say = Ui.label(this, item.say, 22, Ui.INK, false);
@@ -479,6 +504,66 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         if (picked >= 0) root.addView(nextButton(item, lesson));
     }
 
+    private void drawHold(LinearLayout root, final Pack.Item item, final Pack.Lesson lesson) {
+        boolean advanced = lesson != null && "advanced".equals(lesson.level);
+        boolean recall = "recall".equals(phase);
+        root.addView(Ui.label(this, advanced && !recall ? "اسمع الجملة واحفظها." : "اسمع واحفظ، وبعدين اختار.", 22, Ui.INK, true));
+        if (recall) root.addView(Ui.label(this, item.ar, 28, Ui.INK, true));
+        root.addView(Ui.gap(this, 8));
+        root.addView(speakRow(advanced && !recall ? item.exEn : item.en));
+        if (picked >= 0) {
+            root.addView(Ui.gap(this, 8));
+            root.addView(Ui.english(this, advanced ? item.exEn : item.en, 28, true));
+            root.addView(Ui.label(this, advanced ? item.exAr : item.ar, 20, Ui.MUTED, false));
+        }
+        root.addView(Ui.gap(this, 10));
+        for (int i = 0; i < options.size(); i++) {
+            final Pack.Item option = HakiApp.pack.items.get(options.get(i));
+            if (option == null) continue;
+            final boolean correct = option.id.equals(item.id);
+            final boolean chosen = picked >= 0 && picked < options.size() && options.get(picked).equals(option.id);
+            String text = advanced ? (recall ? option.exEn : option.exAr) : (recall ? option.en : option.ar);
+            TextView button = recall || (advanced && recall)
+                ? Ui.english(this, text, 20, true)
+                : Ui.button(this, text, picked >= 0 && correct, new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        if (picked >= 0) return;
+                        picked = options.indexOf(option.id);
+                        render();
+                    }
+                });
+            if (recall) {
+                button.setMinHeight(Ui.dp(this, 64));
+                button.setGravity(Gravity.CENTER);
+                int pad = Ui.dp(this, 16);
+                button.setPadding(pad, pad, pad, pad);
+                button.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                button.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        if (picked >= 0) return;
+                        picked = options.indexOf(option.id);
+                        render();
+                    }
+                });
+            }
+            if (picked >= 0 && chosen && !correct) {
+                button.setText("غلط · " + text);
+                button.setBackgroundColor(Ui.CLAY);
+                button.setTextColor(0xFFFFFAF3);
+            } else if (picked >= 0 && correct) {
+                button.setBackgroundColor(Ui.OLIVE);
+                button.setTextColor(0xFFFFFAF3);
+            }
+            root.addView(button);
+            root.addView(Ui.gap(this, 8));
+        }
+        if (picked >= 0 && (picked >= options.size() || !item.id.equals(options.get(picked)))) {
+            String right = advanced ? (recall ? item.exEn : item.exAr) : (recall ? item.en : item.ar);
+            flag(root, "مو هيك. الصح: " + right);
+        }
+        if (picked >= 0) root.addView(nextButton(item, lesson));
+    }
+
     private void drawType(LinearLayout root, final Pack.Item item) {
         root.addView(Ui.label(this, item.ar, 30, Ui.INK, true));
         root.addView(Ui.gap(this, 8));
@@ -519,7 +604,9 @@ public final class HostActivity extends Activity implements UpdateService.Listen
     }
 
     private void drawSpeak(LinearLayout root, final Pack.Item item) {
-        if ("recall".equals(phase)) root.addView(Ui.label(this, item.ar, 30, Ui.INK, true));
+        Pack.Lesson lesson = HakiApp.pack.lesson(arg);
+        boolean advanced = lesson != null && "advanced".equals(lesson.level);
+        if ("recall".equals(phase) || advanced) root.addView(Ui.label(this, item.ar, 30, Ui.INK, true));
         else root.addView(Ui.english(this, item.en, 40, true));
         root.addView(Ui.gap(this, 8));
         root.addView(speakRow(item.en));
@@ -552,7 +639,12 @@ public final class HostActivity extends Activity implements UpdateService.Listen
             root.addView(Ui.label(this, "هل الكلمة هي:", 20, Ui.MUTED, false));
             root.addView(Ui.english(this, judgeText, 36, true));
         } else {
-            root.addView(Ui.english(this, item.en, 40, true));
+            Pack.Lesson lesson = HakiApp.pack.lesson(arg);
+            if (lesson != null && "advanced".equals(lesson.level) && picked < 0) {
+                root.addView(Ui.label(this, "اسمع واحفظ، وبعدين قرّر.", 22, Ui.INK, true));
+            } else {
+                root.addView(Ui.english(this, item.en, 40, true));
+            }
             root.addView(Ui.gap(this, 8));
             root.addView(Ui.label(this, "هاد المعنى صح؟", 22, Ui.INK, true));
             root.addView(Ui.label(this, judgeText, 28, Ui.INK, false));
@@ -648,7 +740,12 @@ public final class HostActivity extends Activity implements UpdateService.Listen
             } else {
                 index++;
                 preparePrompt();
-                phase = "type".equals(format) || "speak".equals(format) ? "check" : "encode";
+                if (straightToQuestion()) {
+                    phase = "check";
+                    cueQuestion();
+                } else {
+                    phase = "encode";
+                }
             }
         } else {
             HakiApp.db.grade(id, correct ? "good" : "again");
@@ -673,7 +770,13 @@ public final class HostActivity extends Activity implements UpdateService.Listen
     }
 
     private void dealFormats() {
-        String[] kinds = {"choice", "type", "speak", "judge"};
+        Pack.Lesson lesson = HakiApp.pack.lesson(arg);
+        String level = lesson == null ? "intermediate" : lesson.level;
+        String[] kinds = "beginner".equals(level)
+            ? new String[]{"choice", "choice", "hold", "type", "judge", "choice", "speak", "judge"}
+            : "advanced".equals(level)
+            ? new String[]{"hold", "hold", "type", "speak", "judge", "type", "speak", "choice"}
+            : new String[]{"choice", "type", "speak", "judge", "hold", "choice", "type", "speak"};
         List<String> deck = new ArrayList<String>();
         while (deck.size() < queue.size()) {
             for (int i = 0; i < kinds.length && deck.size() < queue.size(); i++) deck.add(kinds[i]);
@@ -681,6 +784,27 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         Collections.shuffle(deck, random);
         formats.clear();
         for (int i = 0; i < queue.size(); i++) formats.put(queue.get(i), deck.get(i));
+    }
+
+    private boolean straightToQuestion() {
+        Pack.Lesson lesson = HakiApp.pack.lesson(arg);
+        boolean advanced = lesson != null && "advanced".equals(lesson.level);
+        return advanced || "type".equals(format) || "speak".equals(format) || "hold".equals(format);
+    }
+
+    private void cueQuestion() {
+        if (index >= queue.size()) return;
+        Pack.Item item = HakiApp.pack.items.get(queue.get(index));
+        Pack.Lesson lesson = HakiApp.pack.lesson(arg);
+        if (item == null) return;
+        boolean sentence = "hold".equals(format) && lesson != null && "advanced".equals(lesson.level);
+        HakiApp.speaker.speak(sentence ? item.exEn : item.en, HakiApp.prefs.rate());
+    }
+
+    private String levelName(String level) {
+        if ("beginner".equals(level)) return "إحماء";
+        if ("advanced".equals(level)) return "متقدّم";
+        return "متوسط";
     }
 
     private void preparePrompt() {
@@ -953,11 +1077,17 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         root.addView(Ui.label(this, seen == 0 ? "لسا بكير. حتى كلمة وحدة اليوم بتفيد." : "شفت " + seen + " كلمة.", 22, Ui.INK, false));
         root.addView(Ui.label(this, "أيام ورا بعض: " + HakiApp.prefs.streak() + " · مراجعات: " + HakiApp.prefs.reviewed(), 18, Ui.MUTED, false));
         root.addView(Ui.gap(this, 8));
-        for (int i = 0; i < HakiApp.pack.lessons.size(); i++) {
-            Pack.Lesson lesson = HakiApp.pack.lessons.get(i);
-            int count = 0;
-            for (int j = 0; j < lesson.items.size(); j++) if (HakiApp.db.get(lesson.items.get(j).id).seen) count++;
-            root.addView(Ui.label(this, lesson.titleAr + "  " + count + "/" + lesson.items.size(), 20, Ui.INK, false));
+        String[] levels = {"beginner", "intermediate", "advanced"};
+        for (int n = 0; n < levels.length; n++) {
+            root.addView(Ui.label(this, levelName(levels[n]), 26, Ui.OLIVE, true));
+            for (int i = 0; i < HakiApp.pack.lessons.size(); i++) {
+                Pack.Lesson lesson = HakiApp.pack.lessons.get(i);
+                if (!levels[n].equals(lesson.level)) continue;
+                int count = 0;
+                for (int j = 0; j < lesson.items.size(); j++) if (HakiApp.db.get(lesson.items.get(j).id).seen) count++;
+                root.addView(Ui.label(this, lesson.titleAr + "  " + count + "/" + lesson.items.size(), 20, Ui.INK, false));
+            }
+            root.addView(Ui.gap(this, 8));
         }
     }
 
