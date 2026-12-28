@@ -5,9 +5,15 @@ import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.net.Uri;
 import android.os.Bundle;
+import android.speech.RecognizerIntent;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -19,6 +25,7 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 public final class HostActivity extends Activity implements UpdateService.Listener {
     static HostActivity visible;
@@ -40,6 +47,12 @@ public final class HostActivity extends Activity implements UpdateService.Listen
     private final List<String> locked = new ArrayList<String>();
     private String matchPick = "";
     private String levelFilter = "all";
+    private String format = "choice";
+    private boolean judgeTrue;
+    private String judgeText = "";
+    private String typed = "";
+    private String heard = "";
+    private boolean speechMiss;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -114,6 +127,8 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         Pack.Lesson lesson = HakiApp.pack.lesson(arg);
         if (lesson == null) return;
         for (int i = 0; i < lesson.items.size(); i++) queue.add(lesson.items.get(i).id);
+        preparePrompt();
+        if ("type".equals(format) || "speak".equals(format)) phase = "check";
     }
 
     private void resetReview() {
@@ -340,9 +355,54 @@ public final class HostActivity extends Activity implements UpdateService.Listen
             return;
         }
         root.addView(Ui.label(this, lesson.titleAr, 30, Ui.INK, true));
-        String step = "encode".equals(phase) ? "اسمع، وبعدين اختار المعنى." : "check".equals(phase) ? "شو المعنى؟" : "تذكّر الإنجليزي.";
-        root.addView(Ui.label(this, step + " " + (index + 1) + " من " + queue.size(), 18, Ui.MUTED, false));
+        root.addView(Ui.label(this, promptStep() + " " + (index + 1) + " من " + queue.size(), 18, Ui.MUTED, false));
         root.addView(Ui.gap(this, 8));
+        if ("encode".equals(phase)) {
+            root.addView(Ui.english(this, item.en, 40, true));
+            TextView say = Ui.label(this, item.say, 22, Ui.INK, false);
+            say.setBackgroundColor(Ui.CLAY_SOFT);
+            int pad = Ui.dp(this, 10);
+            say.setPadding(pad, pad, pad, pad);
+            root.addView(Ui.gap(this, 8));
+            root.addView(say);
+            root.addView(Ui.gap(this, 8));
+            root.addView(Ui.english(this, item.exEn, 20, false));
+            if (item.tip.length() > 0) root.addView(Ui.label(this, item.tip, 16, Ui.MUTED, false));
+            root.addView(Ui.gap(this, 10));
+            root.addView(speakRow(item.en));
+            root.addView(Ui.gap(this, 10));
+            root.addView(Ui.button(this, "هلق السؤال", true, new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    HakiApp.speaker.speak(item.en, HakiApp.prefs.rate());
+                    phase = "check";
+                    picked = -1;
+                    preparePrompt();
+                    render();
+                }
+            }));
+        } else if ("type".equals(format)) {
+            drawType(root, item);
+        } else if ("speak".equals(format)) {
+            drawSpeak(root, item);
+        } else if ("judge".equals(format)) {
+            drawJudge(root, item);
+        } else {
+            drawChoice(root, item, lesson);
+        }
+        root.addView(Ui.gap(this, 12));
+        root.addView(link("كل الدروس", "lessons"));
+    }
+
+    private String promptStep() {
+        if ("encode".equals(phase)) return "اسمع الكلمة.";
+        if ("type".equals(format)) return "اكتب الكلمة بالإنجليزي.";
+        if ("speak".equals(format)) return "قول الكلمة بصوت عالي.";
+        if ("judge".equals(format)) return "recall".equals(phase) ? "هل الكلمة هي هيك؟" : "هاد المعنى صح؟";
+        if ("recall".equals(phase)) return "تذكّر الإنجليزي.";
+        return "شو المعنى؟";
+    }
+
+    private void drawChoice(LinearLayout root, final Pack.Item item, Pack.Lesson lesson) {
         if ("recall".equals(phase)) {
             root.addView(Ui.label(this, item.ar, 30, Ui.INK, true));
             root.addView(Ui.label(this, item.say, 22, Ui.CLAY, false));
@@ -355,96 +415,219 @@ public final class HostActivity extends Activity implements UpdateService.Listen
             say.setPadding(pad, pad, pad, pad);
             root.addView(Ui.gap(this, 8));
             root.addView(say);
-            if ("encode".equals(phase)) {
-                root.addView(Ui.gap(this, 8));
-                root.addView(Ui.english(this, item.exEn, 20, false));
-                if (item.tip.length() > 0) root.addView(Ui.label(this, item.tip, 16, Ui.MUTED, false));
-            } else if ("check".equals(phase)) {
-                root.addView(Ui.gap(this, 8));
-                root.addView(Ui.english(this, item.exEn, 20, false));
-                if (picked >= 0) {
-                    root.addView(Ui.label(this, item.ar, 24, Ui.INK, false));
-                    root.addView(Ui.label(this, item.exAr, 18, Ui.MUTED, false));
-                }
+            root.addView(Ui.gap(this, 8));
+            root.addView(Ui.english(this, item.exEn, 20, false));
+            if (picked >= 0) {
+                root.addView(Ui.label(this, item.ar, 24, Ui.INK, false));
+                root.addView(Ui.label(this, item.exAr, 18, Ui.MUTED, false));
             }
             root.addView(Ui.gap(this, 10));
             root.addView(speakRow(item.en));
         }
         root.addView(Ui.gap(this, 10));
-        if ("encode".equals(phase)) {
-            root.addView(Ui.button(this, "هلق اختار المعنى", true, new View.OnClickListener() {
+        for (int i = 0; i < options.size(); i++) {
+            final Pack.Item option = HakiApp.pack.items.get(options.get(i));
+            if (option == null) continue;
+            final boolean correct = option.id.equals(item.id);
+            final boolean chosen = picked >= 0 && picked < options.size() && options.get(picked).equals(option.id);
+            String text = "recall".equals(phase) ? option.en : option.ar;
+            TextView button = "recall".equals(phase)
+                ? Ui.english(this, text, 22, true)
+                : Ui.button(this, text, picked >= 0 && correct, new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        if (picked >= 0) return;
+                        picked = options.indexOf(option.id);
+                        render();
+                    }
+                });
+            if ("recall".equals(phase)) {
+                button.setMinHeight(Ui.dp(this, 64));
+                button.setGravity(Gravity.CENTER);
+                int pad = Ui.dp(this, 16);
+                button.setPadding(pad, pad, pad, pad);
+                button.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                button.setBackgroundColor(picked >= 0 && correct ? Ui.OLIVE : chosen ? Ui.CLAY_SOFT : Ui.PAPER);
+                button.setTextColor(picked >= 0 && correct ? Ui.PAPER : Ui.INK);
+                button.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        if (picked >= 0) return;
+                        picked = options.indexOf(option.id);
+                        render();
+                    }
+                });
+            }
+            if (picked >= 0 && chosen && !correct) {
+                button.setText("غلط · " + text);
+                button.setBackgroundColor(Ui.CLAY);
+                button.setTextColor(0xFFFFFAF3);
+            } else if (picked >= 0 && correct) {
+                button.setBackgroundColor(Ui.OLIVE);
+                button.setTextColor(0xFFFFFAF3);
+            }
+            root.addView(button);
+            root.addView(Ui.gap(this, 8));
+        }
+        if (picked >= 0 && (picked >= options.size() || !item.id.equals(options.get(picked)))) {
+            flag(root, "مو هيك. الصح: " + ("recall".equals(phase) ? item.en : item.ar));
+        }
+        if (picked >= 0) root.addView(nextButton(item, lesson));
+    }
+
+    private void drawType(LinearLayout root, final Pack.Item item) {
+        root.addView(Ui.label(this, item.ar, 30, Ui.INK, true));
+        root.addView(Ui.gap(this, 8));
+        root.addView(speakRow(item.en));
+        if (picked < 0) {
+            final EditText field = new EditText(this);
+            field.setText(typed);
+            field.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28);
+            field.setMinHeight(Ui.dp(this, 72));
+            field.setSingleLine(true);
+            field.setHint("اكتب هون");
+            field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            field.setImeOptions(EditorInfo.IME_ACTION_DONE);
+            field.setTextDirection(View.TEXT_DIRECTION_LTR);
+            field.setGravity(Gravity.CENTER);
+            field.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+                @Override public void afterTextChanged(Editable s) { typed = s.toString(); }
+            });
+            root.addView(Ui.gap(this, 8));
+            root.addView(field);
+            root.addView(Ui.gap(this, 8));
+            root.addView(Ui.button(this, "صحّح", true, new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    HakiApp.speaker.speak(item.en, HakiApp.prefs.rate());
-                    phase = "check";
-                    picked = -1;
-                    fillLessonOptions();
+                    typed = field.getText().toString();
+                    picked = sameEnglish(typed, item.en) ? 0 : 1;
                     render();
                 }
             }));
-        } else {
-            for (int i = 0; i < options.size(); i++) {
-                final Pack.Item option = HakiApp.pack.items.get(options.get(i));
-                if (option == null) continue;
-                final boolean correct = option.id.equals(item.id);
-                final boolean chosen = picked >= 0 && options.get(picked).equals(option.id);
-                String text = "recall".equals(phase) ? option.en : option.ar;
-                TextView button = "recall".equals(phase)
-                    ? Ui.english(this, text, 22, true)
-                    : Ui.button(this, text, picked >= 0 && correct, new View.OnClickListener() {
-                        @Override public void onClick(View v) {
-                            if (picked >= 0) return;
-                            picked = options.indexOf(option.id);
-                            render();
-                        }
-                    });
-                if ("recall".equals(phase)) {
-                    button.setMinHeight(Ui.dp(this, 64));
-                    button.setGravity(android.view.Gravity.CENTER);
-                    int pad = Ui.dp(this, 16);
-                    button.setPadding(pad, pad, pad, pad);
-                    button.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-                    button.setBackgroundColor(picked >= 0 && correct ? Ui.OLIVE : chosen ? Ui.CLAY_SOFT : Ui.PAPER);
-                    button.setTextColor(picked >= 0 && correct ? Ui.PAPER : Ui.INK);
-                    button.setOnClickListener(new View.OnClickListener() {
-                        @Override public void onClick(View v) {
-                            if (picked >= 0) return;
-                            picked = options.indexOf(option.id);
-                            render();
-                        }
-                    });
-                }
-                if (picked >= 0 && chosen && !correct) {
-                    button.setText("غلط · " + text);
-                    button.setBackgroundColor(Ui.CLAY);
-                    button.setTextColor(0xFFFFFAF3);
-                } else if (picked >= 0 && correct) {
-                    button.setBackgroundColor(Ui.OLIVE);
-                    button.setTextColor(0xFFFFFAF3);
-                }
-                root.addView(button);
+            return;
+        }
+        root.addView(Ui.gap(this, 8));
+        root.addView(Ui.english(this, item.en, 36, true));
+        root.addView(Ui.label(this, item.exAr, 18, Ui.MUTED, false));
+        if (picked != 0) flag(root, "مو هيك. الصح: " + item.en);
+        root.addView(nextButton(item, HakiApp.pack.lesson(arg)));
+    }
+
+    private void drawSpeak(LinearLayout root, final Pack.Item item) {
+        if ("recall".equals(phase)) root.addView(Ui.label(this, item.ar, 30, Ui.INK, true));
+        else root.addView(Ui.english(this, item.en, 40, true));
+        root.addView(Ui.gap(this, 8));
+        root.addView(speakRow(item.en));
+        if (picked < 0) {
+            root.addView(Ui.gap(this, 10));
+            root.addView(Ui.button(this, "احكي", true, new View.OnClickListener() {
+                @Override public void onClick(View v) { listenForWord(); }
+            }));
+            if (speechMiss) {
                 root.addView(Ui.gap(this, 8));
-            }
-            if (picked >= 0 && !item.id.equals(options.get(picked))) {
-                String right = "recall".equals(phase) ? item.en : item.ar;
-                TextView flag = Ui.label(this, "مو هيك. الصح: " + right, 22, 0xFFFFFAF3, true);
-                flag.setBackgroundColor(Ui.CLAY);
-                int pad = Ui.dp(this, 12);
-                flag.setPadding(pad, pad, pad, pad);
-                root.addView(flag);
-                root.addView(Ui.gap(this, 8));
-            }
-            if (picked >= 0) {
-                root.addView(Ui.button(this, index + 1 >= queue.size() && "recall".equals(phase) ? "خلّص الدرس" : "check".equals(phase) && index + 1 >= lesson.items.size() ? "يلا التذكّر" : "اللي بعد", true, new View.OnClickListener() {
-                    @Override public void onClick(View v) { advanceStudy(item.id); }
+                root.addView(Ui.label(this, "إذا الصوت ما اشتغل، قول الكلمة واضغط قلتها.", 18, Ui.MUTED, false));
+                root.addView(Ui.button(this, "قلتها", false, new View.OnClickListener() {
+                    @Override public void onClick(View v) { picked = 0; render(); }
                 }));
             }
+            return;
         }
-        root.addView(Ui.gap(this, 12));
-        root.addView(link("كل الدروس", "lessons"));
+        if ("recall".equals(phase) || picked != 0) {
+            root.addView(Ui.gap(this, 8));
+            root.addView(Ui.english(this, item.en, 36, true));
+        }
+        if (picked != 0) flag(root, heard.length() > 0 ? "مو هيك. سمعنا: " + heard + ". الصح: " + item.en : "مو هيك. الصح: " + item.en);
+        root.addView(nextButton(item, HakiApp.pack.lesson(arg)));
+    }
+
+    private void drawJudge(LinearLayout root, final Pack.Item item) {
+        if ("recall".equals(phase)) {
+            root.addView(Ui.label(this, item.ar, 30, Ui.INK, true));
+            root.addView(Ui.gap(this, 8));
+            root.addView(Ui.label(this, "هل الكلمة هي:", 20, Ui.MUTED, false));
+            root.addView(Ui.english(this, judgeText, 36, true));
+        } else {
+            root.addView(Ui.english(this, item.en, 40, true));
+            root.addView(Ui.gap(this, 8));
+            root.addView(Ui.label(this, "هاد المعنى صح؟", 22, Ui.INK, true));
+            root.addView(Ui.label(this, judgeText, 28, Ui.INK, false));
+        }
+        root.addView(Ui.gap(this, 10));
+        if (picked < 0) {
+            root.addView(Ui.button(this, "صح", true, new View.OnClickListener() {
+                @Override public void onClick(View v) { picked = 0; render(); }
+            }));
+            root.addView(Ui.gap(this, 8));
+            root.addView(Ui.button(this, "غلط", false, new View.OnClickListener() {
+                @Override public void onClick(View v) { picked = 1; render(); }
+            }));
+            return;
+        }
+        boolean saidTrue = picked == 0;
+        if (saidTrue != judgeTrue) {
+            flag(root, "مو هيك. الصح: " + (judgeTrue ? "صح" : "غلط") + " · " + ("recall".equals(phase) ? item.en : item.ar));
+        } else if ("recall".equals(phase)) {
+            root.addView(Ui.english(this, item.en, 32, true));
+        } else {
+            root.addView(Ui.label(this, item.ar, 24, Ui.INK, false));
+            root.addView(Ui.label(this, item.exAr, 18, Ui.MUTED, false));
+        }
+        root.addView(nextButton(item, HakiApp.pack.lesson(arg)));
+    }
+
+    private TextView nextButton(final Pack.Item item, final Pack.Lesson lesson) {
+        int last = lesson == null ? queue.size() : lesson.items.size();
+        String label = index + 1 >= queue.size() && "recall".equals(phase) ? "خلّص الدرس" : "check".equals(phase) && index + 1 >= last ? "يلا التذكّر" : "اللي بعد";
+        return Ui.button(this, label, true, new View.OnClickListener() {
+            @Override public void onClick(View v) { advanceStudy(item.id); }
+        });
+    }
+
+    private void flag(LinearLayout root, String text) {
+        TextView view = Ui.label(this, text, 22, 0xFFFFFAF3, true);
+        view.setBackgroundColor(Ui.CLAY);
+        int pad = Ui.dp(this, 12);
+        view.setPadding(pad, pad, pad, pad);
+        root.addView(Ui.gap(this, 8));
+        root.addView(view);
+        root.addView(Ui.gap(this, 8));
+    }
+
+    private void listenForWord() {
+        try {
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US");
+            intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "قول الكلمة");
+            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+            startActivityForResult(intent, 4401);
+        } catch (Exception error) {
+            speechMiss = true;
+            render();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != 4401) return;
+        if (resultCode != RESULT_OK || data == null) {
+            speechMiss = true;
+            render();
+            return;
+        }
+        java.util.ArrayList<String> list = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+        Pack.Item item = index < queue.size() ? HakiApp.pack.items.get(queue.get(index)) : null;
+        heard = list != null && !list.isEmpty() ? list.get(0) : "";
+        boolean ok = false;
+        if (item != null && list != null) {
+            for (int i = 0; i < list.size(); i++) if (sameEnglish(list.get(i), item.en)) ok = true;
+        }
+        picked = ok ? 0 : 1;
+        render();
     }
 
     private void advanceStudy(String id) {
-        boolean correct = picked >= 0 && picked < options.size() && id.equals(options.get(picked));
+        boolean correct = choseWell(id);
         if ("check".equals(phase)) {
             HakiApp.db.markSeen(id);
             if (correct) remembered++;
@@ -454,10 +637,11 @@ public final class HostActivity extends Activity implements UpdateService.Listen
                 phase = "recall";
                 index = 0;
                 Collections.shuffle(queue);
-                fillLessonOptions();
+                preparePrompt();
             } else {
                 index++;
-                phase = "encode";
+                preparePrompt();
+                phase = "type".equals(format) || "speak".equals(format) ? "check" : "encode";
             }
         } else {
             HakiApp.db.grade(id, correct ? "good" : "again");
@@ -469,10 +653,60 @@ public final class HostActivity extends Activity implements UpdateService.Listen
             if (index + 1 >= queue.size()) phase = "done";
             else {
                 index++;
-                fillLessonOptions();
+                preparePrompt();
             }
         }
         render();
+    }
+
+    private boolean choseWell(String id) {
+        if ("judge".equals(format)) return picked == 0 ? judgeTrue : picked == 1 && !judgeTrue;
+        if ("type".equals(format) || "speak".equals(format)) return picked == 0;
+        return picked >= 0 && picked < options.size() && id.equals(options.get(picked));
+    }
+
+    private void preparePrompt() {
+        typed = "";
+        heard = "";
+        speechMiss = false;
+        picked = -1;
+        if (index >= queue.size()) return;
+        Pack.Item item = HakiApp.pack.items.get(queue.get(index));
+        if (item == null) return;
+        int kind = Math.floorMod(item.id.hashCode(), 4);
+        format = kind == 1 ? "type" : kind == 2 ? "speak" : kind == 3 ? "judge" : "choice";
+        fillLessonOptions();
+        Pack.Lesson lesson = HakiApp.pack.lesson(arg);
+        boolean lie = Math.floorMod(item.id.hashCode(), 2) == 0;
+        Pack.Item other = item;
+        if (lesson != null && lesson.items.size() > 1) {
+            int at = Math.floorMod(item.id.hashCode() / 3, lesson.items.size());
+            other = lesson.items.get(at);
+            if (other.id.equals(item.id)) other = lesson.items.get((at + 1) % lesson.items.size());
+        }
+        boolean recall = "recall".equals(phase);
+        String claim = recall ? other.en : other.ar;
+        String truth = recall ? item.en : item.ar;
+        if (lie && !claim.equals(truth)) {
+            judgeTrue = false;
+            judgeText = claim;
+        } else {
+            judgeTrue = true;
+            judgeText = truth;
+        }
+    }
+
+    private static boolean sameEnglish(String heardText, String target) {
+        String left = normEnglish(heardText);
+        String right = normEnglish(target);
+        if (left.length() == 0 || right.length() == 0) return false;
+        if (left.equals(right)) return true;
+        return (" " + left + " ").contains(" " + right + " ");
+    }
+
+    private static String normEnglish(String text) {
+        String lower = text.toLowerCase(Locale.US).replaceAll("[^a-z0-9' ]", " ").replace("'", "");
+        return lower.replaceAll("\\s+", " ").trim();
     }
 
     private void fillLessonOptions() {
