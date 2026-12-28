@@ -24,8 +24,11 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
 
 public final class HostActivity extends Activity implements UpdateService.Listener {
     static HostActivity visible;
@@ -48,6 +51,8 @@ public final class HostActivity extends Activity implements UpdateService.Listen
     private String matchPick = "";
     private String levelFilter = "all";
     private String format = "choice";
+    private final Map<String, String> formats = new HashMap<String, String>();
+    private final Random random = new Random();
     private boolean judgeTrue;
     private String judgeText = "";
     private String typed = "";
@@ -127,6 +132,7 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         Pack.Lesson lesson = HakiApp.pack.lesson(arg);
         if (lesson == null) return;
         for (int i = 0; i < lesson.items.size(); i++) queue.add(lesson.items.get(i).id);
+        dealFormats();
         preparePrompt();
         if ("type".equals(format) || "speak".equals(format)) phase = "check";
     }
@@ -637,6 +643,7 @@ public final class HostActivity extends Activity implements UpdateService.Listen
                 phase = "recall";
                 index = 0;
                 Collections.shuffle(queue);
+                dealFormats();
                 preparePrompt();
             } else {
                 index++;
@@ -665,6 +672,17 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         return picked >= 0 && picked < options.size() && id.equals(options.get(picked));
     }
 
+    private void dealFormats() {
+        String[] kinds = {"choice", "type", "speak", "judge"};
+        List<String> deck = new ArrayList<String>();
+        while (deck.size() < queue.size()) {
+            for (int i = 0; i < kinds.length && deck.size() < queue.size(); i++) deck.add(kinds[i]);
+        }
+        Collections.shuffle(deck, random);
+        formats.clear();
+        for (int i = 0; i < queue.size(); i++) formats.put(queue.get(i), deck.get(i));
+    }
+
     private void preparePrompt() {
         typed = "";
         heard = "";
@@ -673,14 +691,14 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         if (index >= queue.size()) return;
         Pack.Item item = HakiApp.pack.items.get(queue.get(index));
         if (item == null) return;
-        int kind = Math.floorMod(item.id.hashCode(), 4);
-        format = kind == 1 ? "type" : kind == 2 ? "speak" : kind == 3 ? "judge" : "choice";
+        String assigned = formats.get(item.id);
+        format = assigned == null ? "choice" : assigned;
         fillLessonOptions();
         Pack.Lesson lesson = HakiApp.pack.lesson(arg);
-        boolean lie = Math.floorMod(item.id.hashCode(), 2) == 0;
+        boolean lie = random.nextBoolean();
         Pack.Item other = item;
         if (lesson != null && lesson.items.size() > 1) {
-            int at = Math.floorMod(item.id.hashCode() / 3, lesson.items.size());
+            int at = random.nextInt(lesson.items.size());
             other = lesson.items.get(at);
             if (other.id.equals(item.id)) other = lesson.items.get((at + 1) % lesson.items.size());
         }
