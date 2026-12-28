@@ -1,8 +1,8 @@
 package com.donkeymonkey.haki;
 
 import android.app.Activity;
-import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.PackageInstaller;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -13,11 +13,16 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 public final class HostActivity extends Activity implements UpdateService.Listener {
+    static HostActivity visible;
+    private String pendingInstall;
     private final List<String> stack = new ArrayList<String>();
     private String screen = "home";
     private String arg = "";
@@ -50,14 +55,23 @@ public final class HostActivity extends Activity implements UpdateService.Listen
     @Override
     protected void onResume() {
         super.onResume();
+        visible = this;
         UpdateService.listener = this;
+        if (pendingInstall != null && canInstallPackages()) {
+            String path = pendingInstall;
+            pendingInstall = null;
+            installUpdate(path);
+        }
     }
 
     @Override
     protected void onPause() {
+        if (visible == this) visible = null;
         if (UpdateService.listener == this) UpdateService.listener = null;
         super.onPause();
     }
+
+    void refresh() { render(); }
 
     @Override
     public void onUpdate() { render(); }
@@ -743,26 +757,63 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         }));
     }
 
-    private void installUpdate(String path) {
-        if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-            HakiApp.prefs.note("اسمح لحكي يثبّت التحديث، وبعدين ارجع واضغط الزر.");
+    private boolean canInstallPackages() {
+        return android.os.Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls();
+    }
+
+    private void installUpdate(final String path) {
+        if (!canInstallPackages()) {
+            pendingInstall = path;
+            HakiApp.prefs.note("شغّل «السماح من هذا المصدر». لما ترجع، بينفتح التثبيت لحاله.");
             Intent settings = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
-            settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(settings);
+            render();
             return;
         }
-        Intent intent = new Intent(Intent.ACTION_VIEW);
-        File file = new File(path);
-        if (android.os.Build.VERSION.SDK_INT >= 24) {
-            Uri uri = ApkProvider.uriFor(file);
-            intent.setDataAndType(uri, "application/vnd.android.package-archive");
-            intent.setClipData(ClipData.newRawUri("", uri));
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        } else {
-            intent.setDataAndType(Uri.fromFile(file), "application/vnd.android.package-archive");
+        pendingInstall = null;
+        HakiApp.prefs.note("عم نفتح شاشة التثبيت…");
+        render();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                commitInstall(path);
+            }
+        }).start();
+    }
+
+    private void commitInstall(String path) {
+        PackageInstaller.Session session = null;
+        try {
+            File file = new File(path);
+            PackageInstaller installer = getPackageManager().getPackageInstaller();
+            PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED);
+            }
+            int sessionId = installer.createSession(params);
+            session = installer.openSession(sessionId);
+            InputStream input = new FileInputStream(file);
+            OutputStream output = session.openWrite("haki.apk", 0, file.length());
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = input.read(buffer)) >= 0) output.write(buffer, 0, read);
+            session.fsync(output);
+            input.close();
+            output.close();
+            session.commit(InstallReceiver.callback(this, sessionId).getIntentSender());
+            session.close();
+            session = null;
+        } catch (Exception error) {
+            if (session != null) {
+                try { session.abandon(); } catch (Exception ignored) {}
+                try { session.close(); } catch (Exception ignored) {}
+            }
+            HakiApp.prefs.note("ما قدرنا نفتح شاشة التثبيت.");
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() { render(); }
+            });
         }
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(intent);
     }
 
     private TextView rateButton(String label, final float rate) {
