@@ -379,15 +379,10 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         root.addView(Ui.gap(this, 8));
         if ("encode".equals(phase)) {
             root.addView(Ui.english(this, item.en, 40, true));
-            TextView say = Ui.label(this, item.say, 22, Ui.INK, false);
-            say.setBackgroundColor(Ui.CLAY_SOFT);
-            int pad = Ui.dp(this, 10);
-            say.setPadding(pad, pad, pad, pad);
-            root.addView(Ui.gap(this, 8));
-            root.addView(say);
             root.addView(Ui.gap(this, 8));
             root.addView(Ui.english(this, item.exEn, 20, false));
-            if (item.tip.length() > 0) root.addView(Ui.label(this, item.tip, 16, Ui.MUTED, false));
+            root.addView(Ui.gap(this, 8));
+            hint(root, item);
             root.addView(Ui.gap(this, 10));
             root.addView(speakRow(item.en));
             root.addView(Ui.gap(this, 10));
@@ -428,7 +423,6 @@ public final class HostActivity extends Activity implements UpdateService.Listen
     private void drawChoice(LinearLayout root, final Pack.Item item, Pack.Lesson lesson) {
         if ("recall".equals(phase)) {
             root.addView(Ui.label(this, item.ar, 30, Ui.INK, true));
-            if (lesson != null && "beginner".equals(lesson.level)) root.addView(Ui.label(this, item.say, 22, Ui.CLAY, false));
             if (picked >= 0) root.addView(Ui.english(this, item.en, 36, true));
         } else if (lesson != null && "advanced".equals(lesson.level)) {
             root.addView(Ui.label(this, "اسمع واحفظ، وبعدين اختار.", 22, Ui.INK, true));
@@ -440,12 +434,6 @@ public final class HostActivity extends Activity implements UpdateService.Listen
             }
         } else {
             root.addView(Ui.english(this, item.en, 40, true));
-            TextView say = Ui.label(this, item.say, 22, Ui.INK, false);
-            say.setBackgroundColor(Ui.CLAY_SOFT);
-            int pad = Ui.dp(this, 10);
-            say.setPadding(pad, pad, pad, pad);
-            root.addView(Ui.gap(this, 8));
-            root.addView(say);
             root.addView(Ui.gap(this, 8));
             root.addView(Ui.english(this, item.exEn, 20, false));
             if (picked >= 0) {
@@ -867,6 +855,15 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         Collections.shuffle(options);
     }
 
+    private void hint(LinearLayout root, Pack.Item item) {
+        root.addView(Ui.gap(this, 8));
+        TextView box = Ui.label(this, "تلميح\n" + item.say + (item.tip.length() > 0 ? "\n" + item.tip : ""), 16, Ui.MUTED, false);
+        box.setBackgroundColor(Ui.PAPER);
+        int pad = Ui.dp(this, 12);
+        box.setPadding(pad, pad, pad, pad);
+        root.addView(box);
+    }
+
     private LinearLayout speakRow(final String english) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -897,10 +894,9 @@ public final class HostActivity extends Activity implements UpdateService.Listen
         root.addView(Ui.label(this, "مراجعة اليوم", 32, Ui.INK, true));
         root.addView(Ui.label(this, (index + 1) + " من " + queue.size(), 18, Ui.MUTED, false));
         root.addView(Ui.label(this, item.ar, 28, Ui.INK, true));
-        root.addView(Ui.label(this, item.say, 20, Ui.CLAY, false));
         if (revealed) {
             root.addView(Ui.english(this, item.en, 36, true));
-            root.addView(Ui.label(this, item.tip, 16, Ui.MUTED, false));
+            hint(root, item);
             root.addView(speakRow(item.en));
             root.addView(Ui.gap(this, 8));
             root.addView(Ui.button(this, "مرة تانية", false, new View.OnClickListener() {
